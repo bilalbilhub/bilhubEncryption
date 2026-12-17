@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشفر بيل هاب — خوارزمية بيل هاب V1</title>
+
+  <!-- خطوط عربية وتقنية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#05060b',
+            abyss: '#0a0d18',
+            surface: '#101526',
+            surface2: '#161d34',
+            gold: '#f59e0b',
+            goldbright: '#fbbf24',
+            goldsoft: '#fde68a',
+            violetcore: '#8b5cf6',
+            violetsoft: '#c4b5fd',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #05060b;
+      color: #f8fafc;
+      font-family: 'Tajawal', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .mono-ltr {
+      font-family: 'IBM Plex Mono', monospace;
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+    }
+
+    .card-bh {
+      background: linear-gradient(170deg, rgba(16, 21, 38, 0.96) 0%, rgba(10, 13, 24, 0.98) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.24);
+      box-shadow: 0 24px 60px -25px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(245, 158, 11, 0.07);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+      color: #07090f;
+      box-shadow: 0 10px 26px -8px rgba(245, 158, 11, 0.55);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-violet {
+      background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 55%, #6d28d9 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 26px -8px rgba(139, 92, 246, 0.58);
+    }
+
+    .btn-violet:hover {
+      filter: brightness(1.07);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080a12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #282447;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4c3b8a;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-slate-100 selection:bg-violetcore/35 selection:text-violetsoft">
+  <!-- إضاءة خلفية ناعمة -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-28 right-1/4 h-96 w-96 rounded-full bg-violetcore/12 blur-3xl"></div>
+    <div class="absolute top-1/2 left-1/6 h-96 w-96 rounded-full bg-gold/10 blur-3xl"></div>
+  </div>
+
+  <!-- حاوية الإشعارات الفورية -->
+  <div
+    id="toast-container"
+    class="fixed bottom-5 left-5 z-50 flex max-w-sm flex-col gap-2.5"
+    aria-live="polite"
+  ></div>
+
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- الترويسة الرئيسية والتبويبات الثلاثة -->
+    <header class="card-bh mb-6 rounded-3xl p-5 sm:p-7">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-extrabold text-goldsoft">
+              مشفر بيل هاب
+            </span>
+            <span class="rounded-full border border-violetcore/40 bg-violetcore/15 px-3 py-1 text-xs font-bold text-violetsoft">
+              خوارزمية بيل هاب V1
+            </span>
+            <span
+              id="engine-status-pill"
+              class="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300"
+            >
+              حماية متعددة الطبقات نشطة
+            </span>
+          </div>
+
+          <h1 class="text-2xl font-extrabold text-white sm:text-3xl">
+            مشفر بيل هاب — خوارزمية بيل هاب V1
+          </h1>
+          <p class="max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            تشفير متدرج الطبقات يدمج مفتاحك مع حماية الموقع وتمويه متغيّر في كل عملية تشفير لزيادة صعوبة التحليل والفك خارج الموقع.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onclick="loadDemoText()"
+            class="rounded-2xl border border-gold/45 bg-gold/15 px-4 py-2.5 text-xs font-extrabold text-goldsoft transition hover:bg-gold/25 sm:text-sm"
+          >
+            نص تجريبي جاهز
+          </button>
+          <button
+            type="button"
+            onclick="switchMainTab('guide')"
+            class="rounded-2xl border border-violetcore/45 bg-violetcore/15 px-4 py-2.5 text-xs font-extrabold text-violetsoft transition hover:bg-violetcore/25 sm:text-sm"
+          >
+            دليل المبتدئ
+          </button>
+        </div>
+      </div>
+
+      <!-- التبويبات الثلاثة -->
+      <nav
+        aria-label="أقسام مشفر بيل هاب"
+        class="mt-6 grid grid-cols-1 gap-2 rounded-2xl border border-slate-800/90 bg-obsidian/90 p-1.5 sm:grid-cols-3"
+        role="tablist"
+      >
+        <button
+          id="nav-encrypt"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          onclick="switchMainTab('encrypt')"
+          class="btn-gold rounded-xl px-4 py-3 text-sm font-extrabold transition sm:text-base"
+        >
+          تشفير
+        </button>
+        <button
+          id="nav-decrypt"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          onclick="switchMainTab('decrypt')"
+          class="rounded-xl px-4 py-3 text-sm font-extrabold text-slate-300 transition hover:bg-surface2 hover:text-white sm:text-base"
+        >
+          فك التشفير
+        </button>
+        <button
+          id="nav-guide"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          onclick="switchMainTab('guide')"
+          class="rounded-xl px-4 py-3 text-sm font-extrabold text-slate-300 transition hover:bg-surface2 hover:text-white sm:text-base"
+        >
+          دليل المبتدئ
+        </button>
+      </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 1. تبويب التشفير                                                     -->
+    <!-- ===================================================================== -->
+    <section id="section-encrypt" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- عمود الإدخال والخيارات -->
+      <div class="card-bh space-y-5 rounded-3xl p-5 sm:p-6 lg:col-span-7">
+        <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+          <h2 class="text-lg font-extrabold text-white sm:text-xl">1. النص وإعدادات الحماية</h2>
+          <span id="plain-char-counter" class="text-xs font-bold text-slate-400">0 حرف</span>
+        </div>
+
+        <!-- نص الإدخال -->
+        <div>
+          <label for="enc-plaintext" class="mb-2 block text-sm font-bold text-slate-200">
+            اكتب الكلام أو النص المراد تشفيره
+          </label>
+          <textarea
+            id="enc-plaintext"
+            rows="4"
+            oninput="updatePlaintextStats()"
+            placeholder="اكتب هنا الكلام الذي تريد تشفيره بخوارزمية بيل هاب V1..."
+            class="w-full rounded-2xl border border-slate-700/90 bg-obsidian p-4 text-sm leading-relaxed text-white placeholder-slate-500 outline-none transition focus:border-gold sm:text-base"
+          ></textarea>
+        </div>
+
+        <!-- المفتاح الأول وخيارات السلسلة -->
+        <div class="space-y-4 rounded-2xl border border-slate-800/90 bg-obsidian/75 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="enc-secret-key" class="text-sm font-bold text-slate-200">
+              مفتاح المستخدم السري
+            </label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('enc-secret-key', this)"
+                class="rounded-xl border border-slate-700 bg-surface2 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-gold/50"
+              >
+                إظهار
+              </button>
+              <button
+                type="button"
+                onclick="generateRandomKey('enc-secret-key')"
+                class="rounded-xl border border-gold/45 bg-gold/15 px-3 py-1.5 text-xs font-extrabold text-goldsoft transition hover:bg-gold/25"
+              >
+                توليد مفتاح
+              </button>
+              <button
+                type="button"
+                onclick="cancelEncryptionKey()"
+                class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-extrabold text-rose-200 transition hover:bg-rose-500/25"
+              >
+                إلغاء المفتاح
+              </button>
+            </div>
+          </div>
+
+          <input
+            id="enc-secret-key"
+            type="password"
+            placeholder="أدخل مفتاحك السري (يُدمج تلقائياً مع طبقات حماية الموقع والتمويه)..."
+            class="mono-ltr w-full rounded-xl border border-slate-700 bg-abyss px-4 py-3 text-sm text-white outline-none transition focus:border-gold"
+          />
+
+          <label class="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-violetsoft">
+            <input
+              id="opt-keyless-mode"
+              type="checkbox"
+              onchange="toggleKeylessModeUI()"
+              class="h-4 w-4 rounded border-slate-600 bg-obsidian text-violetcore focus:ring-violetcore"
+            />
+            <span>تفعيل وضع «بدون مفتاح مستخدم» (الاعتماد على حماية الموقع فقط)</span>
+          </label>
+
+          <!-- خيارات ربط إضافية -->
+          <div class="space-y-3 rounded-2xl border border-gold/30 bg-abyss/90 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-goldsoft sm:text-sm">
+                خيارات القفل الإضافية (اختيارية)
+              </span>
+              <button
+                type="button"
+                onclick="fetchAndPreviewChainKeys()"
+                class="rounded-xl border border-gold/45 bg-gold/15 px-3 py-1 text-[11px] font-extrabold text-goldsoft transition hover:bg-gold/25"
+              >
+                تحديث البيانات
+              </button>
+            </div>
+
+            <label class="flex cursor-pointer items-start gap-2.5 text-xs">
+              <input
+                id="opt-ip-chain"
+                type="checkbox"
+                onchange="fetchAndPreviewChainKeys()"
+                class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-obsidian text-gold focus:ring-gold"
+              />
+              <span>
+                <strong class="block font-extrabold text-white">قفل على نفس الشبكة (IP)</strong>
+                <span class="text-slate-400">
+                  عند التفعيل، لا يُفك النص إلا من نفس شبكة الاتصال التي تم التشفير منها.
+                </span>
+              </span>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-2.5 text-xs">
+              <input
+                id="opt-device-chain"
+                type="checkbox"
+                onchange="fetchAndPreviewChainKeys()"
+                class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-obsidian text-violetcore focus:ring-violetcore"
+              />
+              <span>
+                <strong class="block font-extrabold text-white">قفل على هذا الجهاز فقط</strong>
+                <span class="text-slate-400">
+                  عند التفعيل، يرفض الموقع فك التشفير من أي جهاز أو متصفح آخر.
+                </span>
+              </span>
+            </label>
+
+            <div class="grid grid-cols-1 gap-2 rounded-xl border border-slate-800 bg-obsidian/80 p-2.5 text-[11px] sm:grid-cols-2">
+              <div>
+                <span class="text-slate-400">حالة الشبكة: </span>
+                <span id="preview-ip-val" class="mono-ltr font-bold text-goldsoft">غير مقيد</span>
+              </div>
+              <div>
+                <span class="text-slate-400">حالة الجهاز: </span>
+                <span id="preview-devcode-val" class="mono-ltr font-bold text-violetsoft">غير مقيد</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- المحرك -->
+        <div class="space-y-2 rounded-2xl border border-violetcore/35 bg-obsidian/75 p-4">
+          <div class="flex items-center justify-between">
+            <label for="enc-algorithm" class="text-sm font-extrabold text-white">
+              خوارزمية التشفير
+            </label>
+            <span class="rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-extrabold text-goldsoft">
+              V1 PRO
+            </span>
+          </div>
+          <select
+            id="enc-algorithm"
+            class="w-full rounded-xl border border-slate-700 bg-abyss px-3.5 py-3 text-sm font-extrabold text-goldsoft outline-none"
+          >
+            <option value="BH-CIPHER-V1-PRO" selected>
+              خوارزمية بيل هاب V1 — تشفير متدرج + قناع موقع + تمويه متغير
+            </option>
+          </select>
+        </div>
+
+        <!-- القيود الاختيارية: حد المحاولات على المتصفح + مدة الصلاحية (مطفأة افتراضياً) -->
+        <div class="space-y-4 rounded-2xl border border-violetcore/35 bg-obsidian/75 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white sm:text-base">
+                قيود المحاولات والصلاحية (اختيارية — مطفأة افتراضياً)
+              </h3>
+              <p class="text-xs text-slate-400">
+                يتم تتبع المحاولات الفاشلة محلياً على المتصفح عند تفعيل هذا الخيار.
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="turnOffAllOptionalLimits()"
+              class="rounded-xl border border-slate-700 bg-surface2 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-violetcore/60"
+            >
+              إيقاف الكل
+            </button>
+          </div>
+
+          <!-- قيد حد المحاولات المحلي على المتصفح -->
+          <div class="space-y-3 rounded-2xl border border-slate-800 bg-abyss/85 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm font-extrabold text-slate-100">
+                <input
+                  id="opt-local-attempts"
+                  type="checkbox"
+                  onchange="toggleLocalAttemptsUI()"
+                  class="h-4 w-4 rounded border-slate-600 bg-obsidian text-violetcore focus:ring-violetcore"
+                />
+                <span>تفعيل حد المحاولات الخاطئة على هذا المتصفح</span>
+              </label>
+              <span id="badge-local-attempts" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400">
+                موقوف
+              </span>
+            </div>
+
+            <div id="box-local-attempts" class="space-y-2 opacity-50">
+              <label for="opt-max-attempts" class="block text-xs font-bold text-slate-300">
+                عدد المحاولات الخاطئة المسموحة قبل القفل في هذا المتصفح:
+              </label>
+              <input
+                id="opt-max-attempts"
+                type="number"
+                min="1"
+                max="30"
+                value="2"
+                disabled
+                class="mono-ltr w-full rounded-xl border border-slate-700 bg-obsidian px-3.5 py-2 text-sm text-white outline-none focus:border-violetcore disabled:cursor-not-allowed sm:w-44"
+              />
+            </div>
+          </div>
+
+          <!-- قيد مدة الصلاحية -->
+          <div class="space-y-3 rounded-2xl border border-slate-800 bg-abyss/85 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex cursor-pointer items-center gap-2.5 text-sm font-extrabold text-slate-100">
+                <input
+                  id="opt-expiry-enabled"
+                  type="checkbox"
+                  onchange="toggleExpiryUI()"
+                  class="h-4 w-4 rounded border-slate-600 bg-obsidian text-gold focus:ring-gold"
+                />
+                <span>تفعيل مدة صلاحية للحزمة</span>
+              </label>
+              <span id="badge-expiry" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400">
+                موقوف
+              </span>
+            </div>
+
+            <div id="box-expiry" class="grid grid-cols-1 gap-3 opacity-50 sm:grid-cols-2">
+              <div>
+                <label for="opt-expiry-value" class="mb-1 block text-xs font-bold text-slate-300">
+                  المدة
+                </label>
+                <input
+                  id="opt-expiry-value"
+                  type="number"
+                  min="1"
+                  max="10080"
+                  value="10"
+                  disabled
+                  class="mono-ltr w-full rounded-xl border border-slate-700 bg-obsidian px-3 py-2 text-sm text-white outline-none focus:border-gold disabled:cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label for="opt-expiry-unit" class="mb-1 block text-xs font-bold text-slate-300">
+                  الوحدة
+                </label>
+                <select
+                  id="opt-expiry-unit"
+                  disabled
+                  class="w-full rounded-xl border border-slate-700 bg-obsidian px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold disabled:cursor-not-allowed"
+                >
+                  <option value="minutes">دقائق</option>
+                  <option value="seconds">ثوانٍ</option>
+                  <option value="hours">ساعات</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار التشفير والمسح -->
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onclick="handleEncryptAction()"
+            class="btn-gold flex-1 rounded-2xl px-6 py-4 text-sm font-extrabold transition active:scale-[0.99] sm:text-base"
+          >
+            تشفير بخوارزمية بيل هاب V1
+          </button>
+          <button
+            type="button"
+            onclick="clearEncryptTab()"
+            class="rounded-2xl border border-slate-700 bg-surface2 px-5 py-4 text-sm font-bold text-slate-200 transition hover:border-slate-500"
+          >
+            مسح
+          </button>
+        </div>
+      </div>
+
+      <!-- عمود مخرجات الحزمة المشفرة -->
+      <div class="card-bh flex flex-col justify-between space-y-5 rounded-3xl p-5 sm:p-6 lg:col-span-5">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-3.5">
+            <h2 class="text-lg font-extrabold text-white sm:text-xl">الناتج المشفّر</h2>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="copyTextFromId('enc-output', 'تم نسخ الناتج المشفّر.')"
+                class="rounded-xl border border-gold/45 bg-gold/15 px-3 py-1.5 text-xs font-extrabold text-goldsoft transition hover:bg-gold/25"
+              >
+                نسخ
+              </button>
+              <button
+                type="button"
+                onclick="downloadEncryptedPackage()"
+                class="rounded-xl border border-violetcore/45 bg-violetcore/15 px-3 py-1.5 text-xs font-extrabold text-violetsoft transition hover:bg-violetcore/25"
+              >
+                تنزيل
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="enc-output"
+            rows="10"
+            readonly
+            placeholder="سيظهر هنا الناتج المشفّر والمموّه..."
+            class="mono-ltr w-full rounded-2xl border border-slate-800 bg-obsidian p-4 text-xs leading-relaxed text-emerald-300 outline-none"
+          ></textarea>
+
+          <!-- ملخص الحزمة -->
+          <div class="space-y-2 rounded-2xl border border-slate-800 bg-obsidian/75 p-4 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">معرّف الحزمة:</span>
+              <span id="enc-meta-pkgid" class="mono-ltr font-semibold text-violetsoft">—</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">حالة الحماية:</span>
+              <span id="enc-meta-shield" class="font-bold text-goldsoft">متعددة الطبقات + تمويه</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">خيارات القفل:</span>
+              <span id="enc-meta-chain" class="font-bold text-emerald-300">—</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">حد المحاولات / الصلاحية:</span>
+              <span id="enc-meta-limits" class="font-bold text-slate-200">موقوفة افتراضياً</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="movePackageToDecryptTab()"
+          class="btn-violet w-full rounded-2xl px-5 py-3.5 text-sm font-extrabold transition active:scale-[0.99]"
+        >
+          نقل إلى فك التشفير
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. تبويب فك التشفير                                                   -->
+    <!-- ===================================================================== -->
+    <section id="section-decrypt" class="hidden grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- عمود الإدخال -->
+      <div class="card-bh space-y-5 rounded-3xl p-5 sm:p-6 lg:col-span-6">
+        <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+          <h2 class="text-lg font-extrabold text-white sm:text-xl">إدخال الحزمة والمفتاح</h2>
+          <span class="rounded-lg border border-violetcore/40 bg-violetcore/15 px-2.5 py-1 text-xs font-extrabold text-violetsoft">
+            فك V1
+          </span>
+        </div>
+
+        <!-- حالة الحزمة -->
+        <div class="space-y-2 rounded-2xl border border-slate-800 bg-obsidian/80 p-4 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-400">معرّف الحزمة:</span>
+            <span id="dec-detected-pkgid" class="mono-ltr font-semibold text-violetsoft">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-400">حالة الحماية:</span>
+            <span id="dec-shield-status" class="font-bold text-goldsoft">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-400">حد المحاولات على هذا المتصفح:</span>
+            <span id="dec-local-lock-status" class="font-extrabold text-slate-300">غير مقيّد</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-400">مدة الصلاحية:</span>
+            <span id="dec-expiry-status" class="font-extrabold text-goldsoft">—</span>
+          </div>
+        </div>
+
+        <!-- الحزمة المشفرة -->
+        <div>
+          <label for="dec-package-input" class="mb-2 block text-sm font-bold text-slate-200">
+            الصق الحزمة المشفّرة
+          </label>
+          <textarea
+            id="dec-package-input"
+            rows="7"
+            oninput="inspectDecryptInputPreview()"
+            placeholder="الصق هنا الحزمة المشفّرة..."
+            class="mono-ltr w-full rounded-2xl border border-slate-700 bg-obsidian p-4 text-xs leading-relaxed text-white placeholder-slate-500 outline-none transition focus:border-violetcore"
+          ></textarea>
+        </div>
+
+        <!-- المفتاح السري -->
+        <div>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <label for="dec-secret-key" class="text-sm font-bold text-slate-200">
+              مفتاح المستخدم
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('dec-secret-key', this)"
+                class="rounded-xl border border-slate-700 bg-surface2 px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-violetcore/50"
+              >
+                إظهار
+              </button>
+              <button
+                type="button"
+                onclick="clearDecryptKeyOnly()"
+                class="rounded-xl border border-slate-700 bg-surface2 px-3 py-1 text-xs font-bold text-rose-200 transition hover:border-rose-500/50"
+              >
+                مسح المفتاح
+              </button>
+            </div>
+          </div>
+          <input
+            id="dec-secret-key"
+            type="password"
+            placeholder="أدخل مفتاحك السري..."
+            class="mono-ltr w-full rounded-xl border border-slate-700 bg-obsidian px-4 py-3 text-sm text-white outline-none transition focus:border-violetcore"
+          />
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onclick="handleDecryptAction()"
+            class="btn-violet flex-1 rounded-2xl px-6 py-4 text-sm font-extrabold transition active:scale-[0.99] sm:text-base"
+          >
+            فك التشفير الآن
+          </button>
+          <button
+            type="button"
+            onclick="clearDecryptTab()"
+            class="rounded-2xl border border-slate-700 bg-surface2 px-5 py-4 text-sm font-bold text-slate-200 transition hover:border-slate-500"
+          >
+            مسح
+          </button>
+        </div>
+      </div>
+
+      <!-- عمود النتيجة -->
+      <div class="card-bh flex flex-col justify-between space-y-5 rounded-3xl p-5 sm:p-6 lg:col-span-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+            <h2 class="text-lg font-extrabold text-white sm:text-xl">نتيجة فك التشفير</h2>
+            <button
+              type="button"
+              onclick="copyTextFromId('dec-plaintext-output', 'تم نسخ النص المفكوك.')"
+              class="rounded-xl border border-slate-700 bg-surface2 px-3.5 py-1.5 text-xs font-bold text-slate-200 transition hover:border-gold/50"
+            >
+              نسخ النتيجة
+            </button>
+          </div>
+
+          <div
+            id="dec-status-box"
+            class="rounded-2xl border border-slate-700 bg-obsidian/85 p-4 text-sm font-bold text-slate-300"
+          >
+            أدخل الحزمة والمفتاح ثم اضغط «فك التشفير الآن».
+          </div>
+
+          <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-obsidian/70 px-4 py-2.5 text-xs">
+            <span class="text-slate-400">الخوارزمية:</span>
+            <span id="dec-detected-algo" class="mono-ltr font-extrabold text-emerald-300">—</span>
+          </div>
+
+          <div>
+            <label for="dec-plaintext-output" class="mb-2 block text-sm font-bold text-slate-200">
+              النص الأصلي بعد الفك
+            </label>
+            <textarea
+              id="dec-plaintext-output"
+              rows="8"
+              readonly
+              placeholder="ستظهر هنا النتيجة مباشرة عند نجاح فك التشفير..."
+              class="w-full rounded-2xl border border-slate-800 bg-obsidian p-4 text-sm leading-relaxed text-emerald-200 outline-none sm:text-base"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. تبويب دليل المبتدئ                                                 -->
+    <!-- ===================================================================== -->
+    <section id="section-guide" class="hidden space-y-6">
+      <div class="card-bh rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <span class="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-extrabold text-goldsoft">
+              خوارزمية بيل هاب V1
+            </span>
+            <h2 class="mt-2 text-2xl font-extrabold text-white">نظرة عامة على آلية العمل</h2>
+            <p class="mt-1 max-w-3xl text-sm leading-relaxed text-slate-300">
+              تعتمد الخوارزمية على طبقات متتابعة من الخلط والإحلال والتمويه مع التحقق من سلامة البيانات قبل إظهار النص الأصلي.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="switchMainTab('encrypt')"
+            class="btn-gold rounded-2xl px-5 py-3 text-xs font-extrabold transition sm:text-sm"
+          >
+            العودة إلى التشفير
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="card-bh rounded-3xl p-5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <h3 class="mb-2 text-base font-extrabold text-goldsoft">1. تشفير متعدد الطبقات</h3>
+          <p>
+            يُغلف النص بحشو متغير ثم يُشفّر عبر عدة جولات خلط وإحلال وترابط تسلسلي تدمج مفتاحك مع حماية الموقع.
+          </p>
+        </div>
+
+        <div class="card-bh rounded-3xl p-5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <h3 class="mb-2 text-base font-extrabold text-violetsoft">2. تمويه وتشتيت متغير</h3>
+          <p>
+            يتغير شكل الحزمة وتوزيع مقاطعها مع كتل تمويه وقناع إضافي في كل عملية تشفير لزيادة صعوبة التحليل الخارجي.
+          </p>
+        </div>
+
+        <div class="card-bh rounded-3xl p-5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <h3 class="mb-2 text-base font-extrabold text-goldsoft">3. فحص سلامة البيانات</h3>
+          <p>
+            تتحقق الحزمة من سلامة المحتوى وعدم العبث به أو تعديل أي جزء منه قبل إرجاع النص الأصلي.
+          </p>
+        </div>
+
+        <div class="card-bh rounded-3xl p-5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <h3 class="mb-2 text-base font-extrabold text-violetsoft">4. خيارات قفل وصلاحية</h3>
+          <p>
+            يمكنك تفعيل قفل الجهاز أو الشبكة أو مدة الصلاحية أو حد المحاولات عند الحاجة، أو إبقاؤها موقوفة.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. خزنة أرقام الموقع الموزعة والمفاتيح الداخلية (مخفية عن الواجهة)
+     * =========================================================================
+     */
+    const _BH_SHARD_01 = [23, 98, 41, 77, 15, 64, 82, 19, 53, 90];
+    const _BH_SHARD_02 = [11, 36, 89, 47, 62, 28, 94, 13, 71, 58];
+    const _BH_SHARD_03 = [84, 29, 67, 14, 92, 38, 75, 49, 21, 86];
+    const _BH_SHARD_04 = [33, 79, 52, 18, 96, 44, 61, 27, 83, 12];
+    const _BH_SHARD_05 = [69, 24, 88, 35, 73, 16, 91, 42, 57, 30];
+    const _BH_SHARD_06 = [95, 17, 48, 81, 26, 63, 39, 74, 51, 22];
+    const _BH_SHARD_07 = [46, 87, 31, 68, 25, 93, 10, 59, 76, 34];
+    const _BH_SHARD_08 = [72, 43, 97, 20, 65, 37, 85, 54, 19, 60];
+    const _BH_SHARD_09 = [55, 14, 78, 32, 80, 45, 99, 28, 66, 37];
+    const _BH_SHARD_10 = [88, 50, 21, 70, 40, 91, 18, 64, 33, 97];
+
+    const _BH_PICK_ORDER = [0, 7, 2, 9, 4, 1, 8, 3, 6, 5];
+
+    const _BH_ROTATING_SITE_KEYS = [
+      { slot: 0, weight: 1000, sig: 'BH_CORE_PRIME_1000_ALPHA' },
+      { slot: 1, weight: 125, sig: 'BH_NODE_125_BETA_X1' },
+      { slot: 2, weight: 125, sig: 'BH_NODE_125_GAMMA_X2' },
+      { slot: 3, weight: 125, sig: 'BH_NODE_125_DELTA_X3' },
+      { slot: 4, weight: 125, sig: 'BH_NODE_125_EPSILON_X4' },
+      { slot: 5, weight: 125, sig: 'BH_NODE_125_ZETA_X5' },
+      { slot: 6, weight: 125, sig: 'BH_NODE_125_ETA_X6' },
+      { slot: 7, weight: 125, sig: 'BH_NODE_125_THETA_X7' },
+      { slot: 8, weight: 125, sig: 'BH_NODE_125_IOTA_X8' },
+      { slot: 9, weight: 125, sig: 'BH_NODE_125_KAPPA_X9' },
+    ];
+
+    function assembleSite100DigitMasterKey() {
+      const shards = [
+        _BH_SHARD_01, _BH_SHARD_02, _BH_SHARD_03, _BH_SHARD_04, _BH_SHARD_05,
+        _BH_SHARD_06, _BH_SHARD_07, _BH_SHARD_08, _BH_SHARD_09, _BH_SHARD_10,
+      ];
+      const collected = [];
+      for (let p = 0; p < _BH_PICK_ORDER.length; p += 1) {
+        const col = _BH_PICK_ORDER[p];
+        for (let s = 0; s < shards.length; s += 1) {
+          const val = shards[(s + p) % shards.length][col];
+          collected.push(String(val).padStart(2, '0'));
+        }
+      }
+      return collected.join('').slice(0, 100);
+    }
+
+    function getRotatingSiteSecret(slotIndex) {
+      const idx = Math.abs(Number(slotIndex) || 0) % _BH_ROTATING_SITE_KEYS.length;
+      const entry = _BH_ROTATING_SITE_KEYS[idx];
+      const master100 = assembleSite100DigitMasterKey();
+      return `${master100}::SLOT_${entry.slot}::W_${entry.weight}::${entry.sig}`;
+    }
+
+    /**
+     * =========================================================================
+     * 2. ثوابت المشفر والتخزين المحلي للمحاولات
+     * =========================================================================
+     */
+    const PKG_PREFIX_PRO = 'BHC-V1-PRO:';
+    const KEYLESS_SENTINEL = '__BH_V1_USER_KEYLESS__';
+    const STORAGE_PREFIX = 'bh_v1_pro_lock_';
+    const IDB_DB_NAME = 'BilHubProV1DB';
+    const IDB_STORE_NAME = 'pro_attempts';
+
+    const utf8Encoder = new TextEncoder();
+    const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+    const memoryAttemptStore = new Map();
+
+    const appState = {
+      lastEncryptedText: '',
+      lastMeta: null,
+      idbPromise: null,
+      cachedIp: '127.0.0.1',
+      cachedDeviceCode: '',
+    };
+
+    function openAttemptDB() {
+      if (appState.idbPromise) return appState.idbPromise;
+      appState.idbPromise = new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = window.indexedDB.open(IDB_DB_NAME, 1);
+          req.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+              db.createObjectStore(IDB_STORE_NAME, { keyPath: 'pkgId' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+      return appState.idbPromise;
+    }
+
+    async function readLocalAttemptRecord(pkgId) {
+      if (!pkgId) return { fails: 0, locked: false };
+      let record = memoryAttemptStore.get(pkgId) || null;
+      try {
+        const rawLs = window.localStorage.getItem(`${STORAGE_PREFIX}${pkgId}`);
+        if (rawLs) {
+          const parsedLs = JSON.parse(rawLs);
+          if (parsedLs && typeof parsedLs.fails === 'number') {
+            record = {
+              fails: Math.max(record ? record.fails : 0, parsedLs.fails),
+              locked: Boolean((record && record.locked) || parsedLs.locked),
+            };
+          }
+        }
+      } catch (e) {}
+
+      const db = await openAttemptDB();
+      if (db) {
+        try {
+          const idbRec = await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+            const store = tx.objectStore(IDB_STORE_NAME);
+            const getReq = store.get(pkgId);
+            getReq.onsuccess = () => resolve(getReq.result || null);
+            getReq.onerror = () => resolve(null);
+          });
+          if (idbRec && typeof idbRec.fails === 'number') {
+            record = {
+              fails: Math.max(record ? record.fails : 0, idbRec.fails),
+              locked: Boolean((record && record.locked) || idbRec.locked),
+            };
+          }
+        } catch (e) {}
+      }
+      return record || { fails: 0, locked: false };
+    }
+
+    async function writeLocalAttemptRecord(pkgId, record) {
+      if (!pkgId) return;
+      const cleanRecord = {
+        pkgId,
+        fails: Math.max(0, Number(record.fails) || 0),
+        locked: Boolean(record.locked),
+        updatedAt: Date.now(),
+      };
+      memoryAttemptStore.set(pkgId, cleanRecord);
+      try {
+        window.localStorage.setItem(`${STORAGE_PREFIX}${pkgId}`, JSON.stringify(cleanRecord));
+      } catch (e) {}
+
+      const db = await openAttemptDB();
+      if (db) {
+        try {
+          await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+            const store = tx.objectStore(IDB_STORE_NAME);
+            const putReq = store.put(cleanRecord);
+            putReq.onsuccess = () => resolve(true);
+            putReq.onerror = () => resolve(false);
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function incrementLocalFailedAttempt(pkgId, maxAttempts) {
+      const limit = Math.max(1, Number(maxAttempts) || 2);
+      const current = await readLocalAttemptRecord(pkgId);
+      const nextFails = current.locked ? current.fails : current.fails + 1;
+      const isLocked = current.locked || nextFails >= limit;
+      await writeLocalAttemptRecord(pkgId, { fails: nextFails, locked: isLocked });
+      return { fails: nextFails, maxAttempts: limit, locked: isLocked };
+    }
+
+    /**
+     * =========================================================================
+     * 3. أدوات البايتات، البصمة، وتوليد المفاتيح
+     * =========================================================================
+     */
+    function bytesToBase64(bytes) {
+      let bin = '';
+      const step = 0x8000;
+      for (let i = 0; i < bytes.length; i += step) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+      }
+      return btoa(bin);
+    }
+
+    function base64ToBytes(b64) {
+      const clean = String(b64 || '').replace(/\s+/g, '');
+      if (!clean || clean.length % 4 === 1 || !/^[A-Za-z0-9+/=]+$/.test(clean)) {
+        throw new Error('تعذر قراءة الحزمة المشفّرة أو أنها تالفة.');
+      }
+      const bin = atob(clean);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) {
+        out[i] = bin.charCodeAt(i);
+      }
+      return out;
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function randomBytes(length) {
+      const len = Math.max(0, Number(length) || 0);
+      const out = new Uint8Array(len);
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(out);
+      } else {
+        let x = ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 0x9e3779b9;
+        for (let i = 0; i < len; i += 1) {
+          x ^= x << 13;
+          x >>>= 0;
+          x ^= x >>> 17;
+          x >>>= 0;
+          x ^= x << 5;
+          x >>>= 0;
+          out[i] = (x ^ ((i * 73) & 0xff)) & 0xff;
+        }
+      }
+      return out;
+    }
+
+    function rotl32(val, shift) {
+      const s = shift & 31;
+      return ((val << s) | (val >>> (32 - s))) >>> 0;
+    }
+
+    function constantTimeEqual(a, b) {
+      if (typeof a !== 'string' || typeof b !== 'string') return false;
+      const maxLen = Math.max(a.length, b.length);
+      let diff = a.length ^ b.length;
+      for (let i = 0; i < maxLen; i += 1) {
+        const ca = i < a.length ? a.charCodeAt(i) : 0;
+        const cb = i < b.length ? b.charCodeAt(i) : 0;
+        diff |= ca ^ cb;
+      }
+      return diff === 0;
+    }
+
+    function computeDeviceCode() {
+      if (appState.cachedDeviceCode) return appState.cachedDeviceCode;
+      const rawInfo = [
+        navigator.userAgent || '',
+        navigator.language || '',
+        navigator.platform || '',
+        screen.width || 0,
+        screen.height || 0,
+        screen.colorDepth || 0,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      ].join('|');
+      const digest = digestBytesFallback(utf8Encoder.encode(rawInfo), 8);
+      appState.cachedDeviceCode = `DEV-${bytesToHex(digest).toUpperCase()}`;
+      return appState.cachedDeviceCode;
+    }
+
+    async function fetchClientIpAddress() {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2200);
+        const resp = await fetch('https://api.ipify.org?format=json', { signal: controller.signal });
+        clearTimeout(timer);
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          if (data && typeof data.ip === 'string' && data.ip.trim()) {
+            appState.cachedIp = data.ip.trim();
+            return appState.cachedIp;
+          }
+        }
+      } catch (e) {}
+
+      const fallbackDigest = digestBytesFallback(
+        utf8Encoder.encode(`${computeDeviceCode()}|${navigator.language || 'ar'}`),
+        4
+      );
+      appState.cachedIp = `10.${fallbackDigest[1]}.${fallbackDigest[2]}.${fallbackDigest[3]}`;
+      return appState.cachedIp;
+    }
+
+    function buildUserLayerKey({
+      userKey,
+      keylessMode,
+      ipAddress,
+      ipChainEnabled,
+      deviceCode,
+      deviceChainEnabled,
+      saltBytes,
+    }) {
+      const k1 = keylessMode ? KEYLESS_SENTINEL : String(userKey || '');
+      if (!k1) {
+        throw new Error('يرجى إدخال مفتاح المستخدم أو تفعيل وضع «بدون مفتاح مستخدم».');
+      }
+      const parts = [`U1:${k1}`];
+      if (ipChainEnabled) {
+        const ipStream = deriveStream(k1, saltBytes, 24, 'BH-IP-LOCK', String(ipAddress || ''));
+        parts.push(`U2_IP:${bytesToHex(ipStream)}`);
+      }
+      if (deviceChainEnabled) {
+        const devStream = deriveStream(k1, saltBytes, 24, 'BH-DEV-LOCK', String(deviceCode || ''));
+        parts.push(`U3_DEV:${bytesToHex(devStream)}`);
+      }
+      return parts.join('||');
+    }
+
+    /**
+     * =========================================================================
+     * 4. نواة خوارزمية بيل هاب V1 (12 جولة مزج ARX + إحلال وترابط + قناع ثنائي)
+     * =========================================================================
+     */
+    function diffuseState8(w) {
+      for (let r = 0; r < 28; r += 1) {
+        for (let k = 0; k < 8; k += 1) {
+          const a = k;
+          const b = (k + 1) % 8;
+          const c = (k + 2) % 8;
+          const d = (k + 3) % 8;
+          const e = (k + 5) % 8;
+          w[a] = (w[a] + w[b] + ((r * 0x9e3779b9) >>> 0)) >>> 0;
+          w[d] = rotl32((w[d] ^ w[a]) ^ w[e], 16);
+          w[c] = (w[c] + w[d] + rotl32(w[b], 5)) >>> 0;
+          w[b] = rotl32((w[b] ^ w[c]) + ((k + 1) * 0x85ebca6b), 12);
+          w[a] = ((w[a] + w[b]) ^ w[d]) >>> 0;
+          w[d] = rotl32(w[d] ^ w[a], 8);
+          w[c] = (w[c] + w[d]) >>> 0;
+          w[b] = rotl32(w[b] ^ w[c], 7);
+        }
+      }
+    }
+
+    function deriveStream(masterKey, saltBytes, length, tag = 'BH-V1', extraContext = '') {
+      const keyBytes = utf8Encoder.encode(`${tag}|${extraContext}|${masterKey}`);
+      const salt = saltBytes && saltBytes.length ? saltBytes : new Uint8Array([0x42, 0x48, 0x56, 0x31]);
+
+      const st = new Uint32Array([
+        0x243f6a88 ^ Math.imul(keyBytes.length + 19, 0x9e3779b9),
+        0x85a308d3 ^ Math.imul(salt.length + 29, 0x85ebca6b),
+        0x13198a2e ^ rotl32(keyBytes[0] || 0x5a, 11),
+        0x03707344 ^ rotl32(salt[0] || 0xa5, 19),
+        0xa4093822,
+        0x299f31d0,
+        0x082efa98,
+        0xec4e6c89,
+      ]);
+
+      for (let i = 0; i < keyBytes.length; i += 1) {
+        const b = keyBytes[i];
+        const idx = i % 8;
+        st[idx] = (Math.imul(st[idx] ^ b, 0x01000193) + ((i + 1) * 0x27d4eb2d)) >>> 0;
+        st[(idx + 4) % 8] = rotl32(st[(idx + 4) % 8] ^ (b + i * 19 + 7), (i % 23) + 3);
+        if (i % 8 === 7) diffuseState8(st);
+      }
+
+      for (let s = 0; s < salt.length; s += 1) {
+        const b = salt[s];
+        const idx = (s + 1) % 8;
+        st[idx] = (Math.imul(st[idx] + b, 0x85ebca6b) ^ (s * 0x9e3779b9)) >>> 0;
+        st[(idx + 3) % 8] = rotl32(st[(idx + 3) % 8] + b + ((s + 1) * 13), (s % 19) + 5);
+        if (s % 8 === 7) diffuseState8(st);
+      }
+
+      diffuseState8(st);
+
+      const out = new Uint8Array(length);
+      let pos = 0;
+      let ctr = 0;
+      let prevFeedback = 0x5a5a5a5a;
+
+      while (pos < length) {
+        const w = new Uint32Array(st);
+        w[2] = (w[2] ^ ctr ^ rotl32(prevFeedback, 7)) >>> 0;
+        w[6] = (w[6] + Math.imul(ctr + 1, 0x9e3779b9) + prevFeedback) >>> 0;
+        diffuseState8(w);
+
+        for (let j = 0; j < 8 && pos < length; j += 1) {
+          const word = (w[j] ^ rotl32(prevFeedback, (j * 3) & 31)) >>> 0;
+          for (let sh = 24; sh >= 0 && pos < length; sh -= 8) {
+            out[pos] = (word >>> sh) & 0xff;
+            pos += 1;
+          }
+          prevFeedback = rotl32(prevFeedback ^ word, 13);
+        }
+        ctr += 1;
+      }
+      return out;
+    }
+
+    function digestBytesFallback(bytes, outLen = 32) {
+      const st = new Uint32Array([
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+      ]);
+      for (let i = 0; i < bytes.length; i += 1) {
+        const idx = i % 8;
+        st[idx] = (Math.imul(st[idx] ^ bytes[i], 0x85ebca6b) + ((i + 1) * 0xc2b2ae35)) >>> 0;
+        st[(idx + 2) % 8] = rotl32(st[(idx + 2) % 8] ^ st[idx], (i % 27) + 4);
+        if (i % 16 === 15) diffuseState8(st);
+      }
+      diffuseState8(st);
+
+      const out = new Uint8Array(outLen);
+      let pos = 0;
+      let blk = 0;
+      while (pos < outLen) {
+        const tmp = new Uint32Array(st);
+        tmp[0] = (tmp[0] ^ blk) >>> 0;
+        diffuseState8(tmp);
+        for (let j = 0; j < 8 && pos < outLen; j += 1) {
+          for (let sh = 24; sh >= 0 && pos < outLen; sh -= 8) {
+            out[pos] = (tmp[j] >>> sh) & 0xff;
+            pos += 1;
+          }
+        }
+        blk += 1;
+      }
+      return out;
+    }
+
+    function makeSBoxPair(masterKey, saltBytes, ctx = '') {
+      const sbox = new Uint8Array(256);
+      for (let i = 0; i < 256; i += 1) sbox[i] = i;
+      const stream = deriveStream(masterKey, saltBytes, 1024, 'BH-V1-SBOX', ctx);
+      let j = 0;
+      for (let pass = 0; pass < 2; pass += 1) {
+        for (let i = 255; i > 0; i -= 1) {
+          const sIdx = (pass * 512 + i * 2) % stream.length;
+          j = (j + stream[sIdx] + (stream[(sIdx + 1) % stream.length] << 8) + sbox[i]) % (i + 1);
+          const tmp = sbox[i];
+          sbox[i] = sbox[j];
+          sbox[j] = tmp;
+        }
+      }
+      const inv = new Uint8Array(256);
+      for (let i = 0; i < 256; i += 1) inv[sbox[i]] = i;
+      return { sbox, inv };
+    }
+
+    function wrapWithDynamicNoise(plainBytes) {
+      const padLen = 20 + (randomBytes(1)[0] % 44);
+      const padBytes = randomBytes(padLen);
+      const out = new Uint8Array(5 + plainBytes.length + padLen);
+      const n = plainBytes.length;
+      out[0] = (n >>> 24) & 0xff;
+      out[1] = (n >>> 16) & 0xff;
+      out[2] = (n >>> 8) & 0xff;
+      out[3] = n & 0xff;
+      out[4] = padLen & 0xff;
+      out.set(plainBytes, 5);
+      out.set(padBytes, 5 + n);
+      return out;
+    }
+
+    function unwrapDynamicNoise(framed) {
+      if (!framed || framed.length < 5) {
+        throw new Error('بنية البيانات الداخلية تالفة.');
+      }
+      const n =
+        (((framed[0] << 24) >>> 0) |
+          (framed[1] << 16) |
+          (framed[2] << 8) |
+          framed[3]) >>>
+        0;
+      const padLen = framed[4];
+      if (5 + n + padLen !== framed.length) {
+        throw new Error('تطابق طول البيانات والحشو فشل.');
+      }
+      return framed.slice(5, 5 + n);
+    }
+
+    function bhLayerEncrypt(dataBytes, keyStr, saltBytes, ctx, rounds = 10) {
+      const ks = deriveStream(keyStr, saltBytes, dataBytes.length * rounds + 64, 'BH-LAYER', ctx);
+      const { sbox } = makeSBoxPair(keyStr, saltBytes, ctx);
+      let buf = new Uint8Array(dataBytes);
+
+      for (let r = 0; r < rounds; r += 1) {
+        const next = new Uint8Array(buf.length);
+        const base = r * buf.length;
+        let chain = (ks[base % ks.length] ^ (0x5d + r * 29)) & 0xff;
+
+        for (let i = 0; i < buf.length; i += 1) {
+          const kb = ks[(base + i) % ks.length];
+          const mixed = ((buf[i] + kb + chain) & 0xff) ^ kb;
+          const sub = sbox[mixed];
+          const sh = ((r + i) % 7) + 1;
+          const rot = ((sub << sh) | (sub >>> (8 - sh))) & 0xff;
+          next[i] = rot;
+          chain = (rot ^ ((chain + sub + i) & 0xff)) & 0xff;
+        }
+        buf = next;
+      }
+      return buf;
+    }
+
+    function bhLayerDecrypt(cipherBytes, keyStr, saltBytes, ctx, rounds = 10) {
+      const ks = deriveStream(keyStr, saltBytes, cipherBytes.length * rounds + 64, 'BH-LAYER', ctx);
+      const { inv } = makeSBoxPair(keyStr, saltBytes, ctx);
+      let buf = new Uint8Array(cipherBytes);
+
+      for (let r = rounds - 1; r >= 0; r -= 1) {
+        const prev = new Uint8Array(buf.length);
+        const base = r * buf.length;
+        let chain = (ks[base % ks.length] ^ (0x5d + r * 29)) & 0xff;
+
+        for (let i = 0; i < buf.length; i += 1) {
+          const kb = ks[(base + i) % ks.length];
+          const rot = buf[i];
+          const sh = ((r + i) % 7) + 1;
+          const sub = ((rot >>> sh) | (rot << (8 - sh))) & 0xff;
+          const nextChain = (rot ^ ((chain + sub + i) & 0xff)) & 0xff;
+          const mixed = inv[sub];
+          const sumVal = (mixed ^ kb) & 0xff;
+          prev[i] = (sumVal - kb - chain + 512) & 0xff;
+          chain = nextChain;
+        }
+        buf = prev;
+      }
+      return buf;
+    }
+
+    async function computeShieldMacHex(combinedSecret, payloadBytes) {
+      if (window.crypto && window.crypto.subtle) {
+        const keyObj = await window.crypto.subtle.importKey(
+          'raw',
+          utf8Encoder.encode(combinedSecret),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const sig = await window.crypto.subtle.sign('HMAC', keyObj, payloadBytes);
+        return bytesToHex(new Uint8Array(sig));
+      }
+      const kBytes = utf8Encoder.encode(combinedSecret);
+      const combined = new Uint8Array(kBytes.length + payloadBytes.length);
+      combined.set(kBytes, 0);
+      combined.set(payloadBytes, kBytes.length);
+      return bytesToHex(digestBytesFallback(combined, 32));
+    }
+
+    /**
+     * =========================================================================
+     * 5. طبقة القناع الثنائي والتمويه قبل Base64 (إخفاء بنية الحاوية)
+     * =========================================================================
+     */
+    function applySiteBinaryMask(jsonBytes, siteSecret, maskSalt, slotIdx) {
+      const maskStream = deriveStream(
+        siteSecret,
+        maskSalt,
+        jsonBytes.length + 32,
+        'BH-BINARY-MASK',
+        `SLOT:${slotIdx}`
+      );
+      // نضع ترويسة ثنائية مقنّعة + بايتات مقنّعة + بايتات تمويه متداخلة
+      const decoyTail = randomBytes(12);
+      const out = new Uint8Array(1 + jsonBytes.length + decoyTail.length);
+      out[0] = (slotIdx ^ (maskStream[0] & 0x0f)) & 0xff;
+
+      for (let i = 0; i < jsonBytes.length; i += 1) {
+        const m = maskStream[(i + 1) % maskStream.length];
+        const b = jsonBytes[i];
+        // تدوير بتي + مزج بقناع الموقع
+        const rot = ((b << 3) | (b >>> 5)) & 0xff;
+        out[1 + i] = (rot ^ m ^ ((i * 17) & 0xff)) & 0xff;
+      }
+
+      for (let t = 0; t < decoyTail.length; t += 1) {
+        out[1 + jsonBytes.length + t] =
+          (decoyTail[t] ^ maskStream[(jsonBytes.length + t + 1) % maskStream.length]) & 0xff;
+      }
+      return out;
+    }
+
+    function removeSiteBinaryMask(maskedBytes, siteSecret, maskSalt, expectedJsonLen) {
+      if (!maskedBytes || maskedBytes.length < 1 + expectedJsonLen) {
+        throw new Error('البيانات المقنّعة ناقصة أو تالفة.');
+      }
+      const headerByte = maskedBytes[0];
+      // استخراج رقم الفتحة من البايت الأول وتجربة فك القناع
+      for (let candidateSlot = 0; candidateSlot < _BH_ROTATING_SITE_KEYS.length; candidateSlot += 1) {
+        const siteSecretCand = getRotatingSiteSecret(candidateSlot);
+        const maskStream = deriveStream(
+          siteSecretCand,
+          maskSalt,
+          expectedJsonLen + 32,
+          'BH-BINARY-MASK',
+          `SLOT:${candidateSlot}`
+        );
+        if (((candidateSlot ^ (maskStream[0] & 0x0f)) & 0xff) !== headerByte) {
+          continue;
+        }
+        const jsonBytes = new Uint8Array(expectedJsonLen);
+        for (let i = 0; i < expectedJsonLen; i += 1) {
+          const m = maskStream[(i + 1) % maskStream.length];
+          const unmixed = (maskedBytes[1 + i] ^ m ^ ((i * 17) & 0xff)) & 0xff;
+          jsonBytes[i] = ((unmixed >>> 3) | (unmixed << 5)) & 0xff;
+        }
+        return jsonBytes;
+      }
+      throw new Error('تعذر فك قناع الموقع الخارجي.');
+    }
+
+    function buildMorphedDecoyEnvelope(coreB64, saltBytes, slotIdx) {
+      const len = coreB64.length;
+      const q1 = Math.floor(len * 0.25);
+      const q2 = Math.floor(len * 0.5);
+      const q3 = Math.floor(len * 0.75);
+
+      const realSlices = [
+        coreB64.slice(0, q1),
+        coreB64.slice(q1, q2),
+        coreB64.slice(q2, q3),
+        coreB64.slice(q3),
+      ];
+
+      const decoys = [
+        bytesToBase64(randomBytes(28)),
+        bytesToBase64(randomBytes(36)),
+        bytesToBase64(randomBytes(24)),
+      ];
+
+      const permSeed = (saltBytes[0] + slotIdx * 3) % 4;
+      const layouts = [
+        [
+          { t: 'D', v: decoys[0] },
+          { t: 'R', i: 2, v: realSlices[2] },
+          { t: 'R', i: 0, v: realSlices[0] },
+          { t: 'D', v: decoys[1] },
+          { t: 'R', i: 3, v: realSlices[3] },
+          { t: 'R', i: 1, v: realSlices[1] },
+          { t: 'D', v: decoys[2] },
+        ],
+        [
+          { t: 'R', i: 1, v: realSlices[1] },
+          { t: 'D', v: decoys[0] },
+          { t: 'R', i: 3, v: realSlices[3] },
+          { t: 'R', i: 0, v: realSlices[0] },
+          { t: 'D', v: decoys[1] },
+          { t: 'D', v: decoys[2] },
+          { t: 'R', i: 2, v: realSlices[2] },
+        ],
+        [
+          { t: 'D', v: decoys[1] },
+          { t: 'R', i: 3, v: realSlices[3] },
+          { t: 'R', i: 1, v: realSlices[1] },
+          { t: 'D', v: decoys[0] },
+          { t: 'R', i: 2, v: realSlices[2] },
+          { t: 'R', i: 0, v: realSlices[0] },
+          { t: 'D', v: decoys[2] },
+        ],
+        [
+          { t: 'R', i: 0, v: realSlices[0] },
+          { t: 'R', i: 2, v: realSlices[2] },
+          { t: 'D', v: decoys[2] },
+          { t: 'R', i: 1, v: realSlices[1] },
+          { t: 'D', v: decoys[0] },
+          { t: 'R', i: 3, v: realSlices[3] },
+          { t: 'D', v: decoys[1] },
+        ],
+      ];
+
+      const chosen = layouts[permSeed];
+      const mapOrder = [];
+      const segments = [];
+
+      for (let idx = 0; idx < chosen.length; idx += 1) {
+        const item = chosen[idx];
+        segments.push(item.v);
+        if (item.t === 'R') {
+          mapOrder.push({ realIndex: item.i, segIndex: idx });
+        }
+      }
+
+      return { seg: segments, map: mapOrder };
+    }
+
+    function reconstructFromMorphedEnvelope(envelope) {
+      if (!envelope || !Array.isArray(envelope.seg) || !Array.isArray(envelope.map)) {
+        throw new Error('بنية التمويه في الحزمة تالفة.');
+      }
+      const ordered = new Array(envelope.map.length);
+      for (let m = 0; m < envelope.map.length; m += 1) {
+        const entry = envelope.map[m];
+        if (
+          typeof entry.realIndex !== 'number' ||
+          typeof entry.segIndex !== 'number' ||
+          entry.segIndex < 0 ||
+          entry.segIndex >= envelope.seg.length
+        ) {
+          throw new Error('فشل فك خريطة التمويه.');
+        }
+        ordered[entry.realIndex] = envelope.seg[entry.segIndex];
+      }
+      return ordered.join('');
+    }
+
+    /**
+     * =========================================================================
+     * 6. التشفير متعدد الطبقات وفك التشفير
+     * =========================================================================
+     */
+    async function createBilHubProV1Package({
+      plaintext,
+      userKey,
+      keylessMode,
+      ipChainEnabled,
+      deviceChainEnabled,
+      localAttemptsEnabled,
+      maxAttempts,
+      expiryEnabled,
+      expirySeconds,
+    }) {
+      const salt = randomBytes(16);
+      const maskSalt = randomBytes(12);
+      const pkgId = `bhpr_${bytesToHex(randomBytes(8))}`;
+      const iat = Date.now();
+
+      const siteSlot = randomBytes(1)[0] % _BH_ROTATING_SITE_KEYS.length;
+      const siteMasterSecret = getRotatingSiteSecret(siteSlot);
+
+      const ipAddr = ipChainEnabled ? await fetchClientIpAddress() : appState.cachedIp;
+      const devCode = deviceChainEnabled ? computeDeviceCode() : '';
+
+      const userLayerKey = buildUserLayerKey({
+        userKey,
+        keylessMode,
+        ipAddress: ipAddr,
+        ipChainEnabled,
+        deviceCode: devCode,
+        deviceChainEnabled,
+        saltBytes: salt,
+      });
+
+      const framedPlain = wrapWithDynamicNoise(utf8Encoder.encode(plaintext));
+      const userCipher = bhLayerEncrypt(framedPlain, userLayerKey, salt, `${pkgId}:${iat}:USER-LAYER`, 10);
+      const siteShieldCipher = bhLayerEncrypt(
+        userCipher,
+        siteMasterSecret,
+        salt,
+        `${pkgId}:${iat}:SITE-SHIELD-SLOT-${siteSlot}`,
+        10
+      );
+
+      const morphedPayload = buildMorphedDecoyEnvelope(bytesToBase64(siteShieldCipher), salt, siteSlot);
+
+      const pkgObj = {
+        v: 1,
+        algo: 'BH-CIPHER-V1-PRO',
+        pkgId,
+        iat,
+        keyless: Boolean(keylessMode),
+        chain: {
+          ip: Boolean(ipChainEnabled),
+          dev: Boolean(deviceChainEnabled),
+        },
+        salt: bytesToBase64(salt),
+        msalt: bytesToBase64(maskSalt),
+        vault: morphedPayload,
+        localLimit: localAttemptsEnabled
+          ? { enabled: true, maxAttempts: Math.max(1, Number(maxAttempts) || 2) }
+          : { enabled: false },
+        expiry: expiryEnabled
+          ? {
+              enabled: true,
+              expiresAt: iat + Math.max(1, Number(expirySeconds) || 60) * 1000,
+              seconds: Math.max(1, Number(expirySeconds) || 60),
+            }
+          : { enabled: false },
+      };
+
+      const macCopy = { ...pkgObj };
+      delete macCopy.mac;
+      pkgObj.mac = await computeShieldMacHex(
+        `${siteMasterSecret}##${userLayerKey}`,
+        utf8Encoder.encode(JSON.stringify(macCopy))
+      );
+
+      const jsonBytes = utf8Encoder.encode(JSON.stringify(pkgObj));
+      const maskedBytes = applySiteBinaryMask(jsonBytes, siteMasterSecret, maskSalt, siteSlot);
+
+      // تضمين طول الحمولة الحقيقية في 4 بايتات مقنّعة قبل Base64
+      const lenTag = new Uint8Array(4);
+      const jLen = jsonBytes.length;
+      lenTag[0] = (jLen >>> 24) & 0xff;
+      lenTag[1] = (jLen >>> 16) & 0xff;
+      lenTag[2] = (jLen >>> 8) & 0xff;
+      lenTag[3] = jLen & 0xff;
+
+      const finalBin = new Uint8Array(maskSalt.length + 4 + maskedBytes.length);
+      finalBin.set(maskSalt, 0);
+      finalBin.set(lenTag, maskSalt.length);
+      finalBin.set(maskedBytes, maskSalt.length + 4);
+
+      const packageStr = `${PKG_PREFIX_PRO}${bytesToBase64(finalBin)}`;
+
+      return {
+        outputText: packageStr,
+        meta: pkgObj,
+      };
+    }
+
+    function parseBilHubProPackage(rawInput) {
+      const trimmed = String(rawInput || '').trim();
+      if (!trimmed) {
+        throw new Error('يرجى لصق الحزمة المشفّرة أولاً.');
+      }
+      if (!trimmed.startsWith(PKG_PREFIX_PRO)) {
+        throw new Error('الحزمة لا تتبع تنسيق خوارزمية بيل هاب V1.');
+      }
+      const b64Part = trimmed.slice(PKG_PREFIX_PRO.length).trim();
+      const rawBin = base64ToBytes(b64Part);
+      if (rawBin.length < 17) {
+        throw new Error('الحزمة المشفّرة تالفة أو ناقصة.');
+      }
+
+      const maskSalt = rawBin.slice(0, 12);
+      const lenTag = rawBin.slice(12, 16);
+      const expectedJsonLen =
+        (((lenTag[0] << 24) >>> 0) |
+          (lenTag[1] << 16) |
+          (lenTag[2] << 8) |
+          lenTag[3]) >>>
+        0;
+
+      if (expectedJsonLen <= 0 || expectedJsonLen > 2000000) {
+        throw new Error('طول الحمولة في الحزمة غير صالح.');
+      }
+
+      const maskedPayload = rawBin.slice(16);
+      const jsonBytes = removeSiteBinaryMask(maskedPayload, '', maskSalt, expectedJsonLen);
+
+      let obj;
+      try {
+        obj = JSON.parse(utf8Decoder.decode(jsonBytes));
+      } catch (e) {
+        throw new Error('تعذر فك بنية الحزمة الداخلية.');
+      }
+
+      if (!obj || obj.algo !== 'BH-CIPHER-V1-PRO' || !obj.vault || typeof obj.salt !== 'string') {
+        throw new Error('بنية حزمة بيل هاب V1 غير صالحة.');
+      }
+      return obj;
+    }
+
+    async function decryptBilHubProPackage(rawInput, userKey) {
+      const pkg = parseBilHubProPackage(rawInput);
+      const isKeyless = Boolean(pkg.keyless);
+      const exactKey = typeof userKey === 'string' ? userKey : '';
+
+      if (pkg.localLimit && pkg.localLimit.enabled && pkg.pkgId) {
+        const rec = await readLocalAttemptRecord(pkg.pkgId);
+        if (rec.locked) {
+          return {
+            ok: false,
+            pkg,
+            message: `تم إتلاف/قفل هذه الحزمة على هذا المتصفح بعد تجاوز حد المحاولات (${rec.fails}/${pkg.localLimit.maxAttempts}).`,
+          };
+        }
+      }
+
+      if (pkg.expiry && pkg.expiry.enabled && pkg.expiry.expiresAt) {
+        if (Date.now() > Number(pkg.expiry.expiresAt)) {
+          return {
+            ok: false,
+            pkg,
+            message: 'انتهت مدة صلاحية هذه الحزمة.',
+          };
+        }
+      }
+
+      if (!isKeyless && exactKey.length === 0) {
+        let msg = 'أدخل مفتاح المستخدم لفك التشفير.';
+        if (pkg.localLimit && pkg.localLimit.enabled && pkg.pkgId) {
+          const updated = await incrementLocalFailedAttempt(pkg.pkgId, pkg.localLimit.maxAttempts);
+          if (updated.locked) {
+            msg = `المفتاح فارغ وتم قفل/إتلاف الحزمة على هذا المتصفح (${updated.fails}/${updated.maxAttempts}).`;
+          } else {
+            msg += ` (محاولة فاشلة ${updated.fails} من ${updated.maxAttempts}).`;
+          }
+        }
+        return { ok: false, pkg, message: msg };
+      }
+
+      const saltBytes = base64ToBytes(pkg.salt);
+      const ipChainOn = Boolean(pkg.chain && pkg.chain.ip);
+      const devChainOn = Boolean(pkg.chain && pkg.chain.dev);
+      const ipAddr = ipChainOn ? await fetchClientIpAddress() : appState.cachedIp;
+      const devCode = devChainOn ? computeDeviceCode() : '';
+
+      let userLayerKey = '';
+      try {
+        userLayerKey = buildUserLayerKey({
+          userKey: exactKey,
+          keylessMode: isKeyless,
+          ipAddress: ipAddr,
+          ipChainEnabled: ipChainOn,
+          deviceCode: devCode,
+          deviceChainEnabled: devChainOn,
+          saltBytes,
+        });
+      } catch (e) {
+        return { ok: false, pkg, message: e.message };
+      }
+
+      let plaintext = null;
+      let matchedSlot = -1;
+
+      for (let s = 0; s < _BH_ROTATING_SITE_KEYS.length; s += 1) {
+        const candSecret = getRotatingSiteSecret(s);
+        const macCopy = { ...pkg };
+        delete macCopy.mac;
+        const expectedMac = await computeShieldMacHex(
+          `${candSecret}##${userLayerKey}`,
+          utf8Encoder.encode(JSON.stringify(macCopy))
+        );
+        if (!constantTimeEqual(pkg.mac || '', expectedMac)) {
+          continue;
+        }
+        try {
+          const coreB64 = reconstructFromMorphedEnvelope(pkg.vault);
+          const siteShieldCipher = base64ToBytes(coreB64);
+          const userCipher = bhLayerDecrypt(
+            siteShieldCipher,
+            candSecret,
+            saltBytes,
+            `${pkg.pkgId}:${pkg.iat}:SITE-SHIELD-SLOT-${s}`,
+            10
+          );
+          const framedPlain = bhLayerDecrypt(
+            userCipher,
+            userLayerKey,
+            saltBytes,
+            `${pkg.pkgId}:${pkg.iat}:USER-LAYER`,
+            10
+          );
+          plaintext = utf8Decoder.decode(unwrapDynamicNoise(framedPlain));
+          matchedSlot = s;
+          break;
+        } catch (e) {
+          plaintext = null;
+        }
+      }
+
+      if (matchedSlot === -1 || plaintext === null) {
+        let msg = 'فشل فك التشفير؛ المفتاح غير صحيح أو خيارات القفل غير مطابقة أو تم التلاعب بالحزمة.';
+        if (pkg.localLimit && pkg.localLimit.enabled && pkg.pkgId) {
+          const updated = await incrementLocalFailedAttempt(pkg.pkgId, pkg.localLimit.maxAttempts);
+          if (updated.locked) {
+            msg = `فشلت المحاولة وتم قفل/إتلاف الحزمة على هذا المتصفح (${updated.fails}/${updated.maxAttempts}).`;
+          } else {
+            msg += ` (محاولة فاشلة ${updated.fails} من ${updated.maxAttempts}).`;
+          }
+        }
+        return { ok: false, pkg, message: msg };
+      }
+
+      return { ok: true, pkg, plaintext };
+    }
+
+    /**
+     * =========================================================================
+     * 7. التحكم بالواجهة والتفاعل
+     * =========================================================================
+     */
+    function notify(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'border-emerald-500/50 bg-emerald-950/95 text-emerald-200',
+        error: 'border-rose-500/50 bg-rose-950/95 text-rose-200',
+        warning: 'border-amber-500/50 bg-amber-950/95 text-amber-200',
+        info: 'border-violetcore/50 bg-surface/95 text-slate-100',
+      };
+      const toast = document.createElement('div');
+      toast.className = `rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl transition-all duration-300 sm:text-sm ${
+        styles[type] || styles.info
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function switchMainTab(tabName) {
+      ['encrypt', 'decrypt', 'guide'].forEach((t) => {
+        const sec = document.getElementById(`section-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        const isActive = t === tabName;
+        if (sec) {
+          sec.classList.toggle('hidden', !isActive);
+          if (t === 'encrypt' || t === 'decrypt') {
+            sec.classList.toggle('grid', isActive);
+          }
+        }
+        if (btn) {
+          btn.setAttribute('aria-selected', String(isActive));
+          if (!isActive) {
+            btn.className =
+              'rounded-xl px-4 py-3 text-sm font-extrabold text-slate-300 transition hover:bg-surface2 hover:text-white sm:text-base';
+          } else if (t === 'encrypt') {
+            btn.className = 'btn-gold rounded-xl px-4 py-3 text-sm font-extrabold transition sm:text-base';
+          } else {
+            btn.className = 'btn-violet rounded-xl px-4 py-3 text-sm font-extrabold transition sm:text-base';
+          }
+        }
+      });
+      if (tabName === 'decrypt') {
+        inspectDecryptInputPreview();
+      }
+    }
+
+    function updatePlaintextStats() {
+      const len = Array.from(document.getElementById('enc-plaintext').value || '').length;
+      document.getElementById('plain-char-counter').textContent = `${len} حرف`;
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'إخفاء' : 'إظهار';
+    }
+
+    function generateRandomKey(inputId) {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*';
+      const rnd = randomBytes(16);
+      let key = '';
+      for (let i = 0; i < rnd.length; i += 1) {
+        key += alphabet[rnd[i] % alphabet.length];
+      }
+      const keylessBox = document.getElementById('opt-keyless-mode');
+      if (keylessBox && keylessBox.checked) {
+        keylessBox.checked = false;
+        toggleKeylessModeUI();
+      }
+      const input = document.getElementById(inputId);
+      if (input) {
+        input.value = key;
+        input.type = 'text';
+      }
+      notify('تم توليد مفتاح عشوائي.', 'success');
+    }
+
+    function cancelEncryptionKey() {
+      const input = document.getElementById('enc-secret-key');
+      const keylessBox = document.getElementById('opt-keyless-mode');
+      if (input) input.value = '';
+      if (keylessBox) {
+        keylessBox.checked = true;
+        toggleKeylessModeUI();
+      }
+      notify('تم إلغاء مفتاح المستخدم وتفعيل وضع الحماية التلقائية.', 'info');
+    }
+
+    function toggleKeylessModeUI() {
+      const keyless = document.getElementById('opt-keyless-mode').checked;
+      const keyInput = document.getElementById('enc-secret-key');
+      if (keyInput) {
+        keyInput.disabled = keyless;
+        keyInput.classList.toggle('opacity-50', keyless);
+        keyInput.placeholder = keyless
+          ? 'وضع «بدون مفتاح مستخدم» مفعّل.'
+          : 'أدخل مفتاحك السري (يُدمج تلقائياً مع طبقات حماية الموقع والتمويه)...';
+      }
+    }
+
+    async function fetchAndPreviewChainKeys() {
+      const ipEl = document.getElementById('preview-ip-val');
+      const devEl = document.getElementById('preview-devcode-val');
+      const ipOn = document.getElementById('opt-ip-chain').checked;
+      const devOn = document.getElementById('opt-device-chain').checked;
+
+      if (devEl) {
+        devEl.textContent = devOn ? 'مقفل على الجهاز' : 'غير مقيد';
+      }
+      if (!ipOn) {
+        if (ipEl) ipEl.textContent = 'غير مقيد';
+        return;
+      }
+      if (ipEl) ipEl.textContent = 'جاري التحقق...';
+      await fetchClientIpAddress();
+      if (ipEl) ipEl.textContent = 'مقفل على الشبكة الحالية';
+    }
+
+    function toggleLocalAttemptsUI() {
+      const enabled = document.getElementById('opt-local-attempts').checked;
+      const box = document.getElementById('box-local-attempts');
+      const badge = document.getElementById('badge-local-attempts');
+      const maxInp = document.getElementById('opt-max-attempts');
+
+      maxInp.disabled = !enabled;
+      box.classList.toggle('opacity-50', !enabled);
+      if (enabled) {
+        badge.textContent = 'مفعّل';
+        badge.className = 'rounded-full bg-violetcore/25 px-2.5 py-0.5 text-[11px] font-extrabold text-violetsoft';
+      } else {
+        badge.textContent = 'موقوف';
+        badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400';
+      }
+    }
+
+    function toggleExpiryUI() {
+      const enabled = document.getElementById('opt-expiry-enabled').checked;
+      const box = document.getElementById('box-expiry');
+      const badge = document.getElementById('badge-expiry');
+      const valInp = document.getElementById('opt-expiry-value');
+      const unitSel = document.getElementById('opt-expiry-unit');
+
+      valInp.disabled = !enabled;
+      unitSel.disabled = !enabled;
+      box.classList.toggle('opacity-50', !enabled);
+      if (enabled) {
+        badge.textContent = 'مفعّل';
+        badge.className = 'rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-extrabold text-goldsoft';
+      } else {
+        badge.textContent = 'موقوف';
+        badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-400';
+      }
+    }
+
+    function turnOffAllOptionalLimits() {
+      document.getElementById('opt-local-attempts').checked = false;
+      document.getElementById('opt-expiry-enabled').checked = false;
+      toggleLocalAttemptsUI();
+      toggleExpiryUI();
+      notify('تم إيقاف حد المحاولات ومدة الصلاحية.', 'info');
+    }
+
+    async function handleEncryptAction() {
+      try {
+        const plaintext = document.getElementById('enc-plaintext').value;
+        if (!plaintext.trim()) {
+          notify('اكتب كلاماً أولاً لتشفيره.', 'warning');
+          return;
+        }
+
+        const keylessMode = document.getElementById('opt-keyless-mode').checked;
+        const userKey = document.getElementById('enc-secret-key').value;
+        if (!keylessMode && userKey.length === 0) {
+          notify('أدخل مفتاح المستخدم أو فعّل وضع «بدون مفتاح مستخدم».', 'warning');
+          return;
+        }
+
+        const ipChainEnabled = document.getElementById('opt-ip-chain').checked;
+        const deviceChainEnabled = document.getElementById('opt-device-chain').checked;
+
+        const localAttemptsEnabled = document.getElementById('opt-local-attempts').checked;
+        const maxAttempts = Math.max(1, Number.parseInt(document.getElementById('opt-max-attempts').value, 10) || 2);
+
+        const expiryEnabled = document.getElementById('opt-expiry-enabled').checked;
+        const expiryRaw = Math.max(1, Number.parseInt(document.getElementById('opt-expiry-value').value, 10) || 10);
+        const expiryUnit = document.getElementById('opt-expiry-unit').value;
+        const mult = expiryUnit === 'hours' ? 3600 : expiryUnit === 'minutes' ? 60 : 1;
+        const expirySeconds = expiryRaw * mult;
+
+        const res = await createBilHubProV1Package({
+          plaintext,
+          userKey,
+          keylessMode,
+          ipChainEnabled,
+          deviceChainEnabled,
+          localAttemptsEnabled,
+          maxAttempts,
+          expiryEnabled,
+          expirySeconds,
+        });
+
+        appState.lastEncryptedText = res.outputText;
+        appState.lastMeta = res.meta;
+
+        document.getElementById('enc-output').value = res.outputText;
+        document.getElementById('enc-meta-pkgid').textContent = res.meta.pkgId;
+        document.getElementById('enc-meta-shield').textContent = 'طبقات متعددة + قناع + تمويه';
+
+        const chainSummary = [
+          keylessMode ? 'بدون مفتاح مستخدم' : 'مفتاح مستخدم',
+          ipChainEnabled ? 'مقفل على الشبكة' : null,
+          deviceChainEnabled ? 'مقفل على الجهاز' : null,
+        ]
+          .filter(Boolean)
+          .join(' + ');
+        document.getElementById('enc-meta-chain').textContent = chainSummary;
+
+        const limitsSummary = [
+          localAttemptsEnabled ? `حد ${maxAttempts} محاولات` : null,
+          expiryEnabled ? `${expirySeconds} ث` : null,
+        ]
+          .filter(Boolean)
+          .join(' • ') || 'موقوفة افتراضياً';
+        document.getElementById('enc-meta-limits').textContent = limitsSummary;
+
+        notify('تم التشفير وتفعيل التمويه والحماية بنجاح.', 'success');
+      } catch (err) {
+        notify(err.message || 'تعذر إتمام التشفير.', 'error');
+      }
+    }
+
+    function movePackageToDecryptTab() {
+      const outText = document.getElementById('enc-output').value.trim();
+      if (!outText) {
+        notify('قم بتشفير نص أولاً.', 'warning');
+        return;
+      }
+      document.getElementById('dec-package-input').value = outText;
+      switchMainTab('decrypt');
+      inspectDecryptInputPreview();
+      notify('تم نقل الحزمة إلى فك التشفير.', 'info');
+    }
+
+    async function inspectDecryptInputPreview() {
+      const raw = document.getElementById('dec-package-input').value.trim();
+      const pkgIdEl = document.getElementById('dec-detected-pkgid');
+      const shieldEl = document.getElementById('dec-shield-status');
+      const lockEl = document.getElementById('dec-local-lock-status');
+      const expEl = document.getElementById('dec-expiry-status');
+
+      if (!raw) {
+        pkgIdEl.textContent = '—';
+        shieldEl.textContent = '—';
+        lockEl.textContent = 'غير مقيّد';
+        lockEl.className = 'font-extrabold text-slate-300';
+        expEl.textContent = '—';
+        return;
+      }
+
+      try {
+        const pkg = parseBilHubProPackage(raw);
+        pkgIdEl.textContent = pkg.pkgId || '—';
+        shieldEl.textContent = 'نشط (قناع وتمويه V1)';
+
+        if (pkg.localLimit && pkg.localLimit.enabled && pkg.pkgId) {
+          const rec = await readLocalAttemptRecord(pkg.pkgId);
+          if (rec.locked) {
+            lockEl.textContent = `مقفلة على هذا المتصفح (${rec.fails}/${pkg.localLimit.maxAttempts})`;
+            lockEl.className = 'font-extrabold text-rose-400';
+          } else {
+            lockEl.textContent = `نشط: ${rec.fails} من ${pkg.localLimit.maxAttempts} محاولات فاشلة`;
+            lockEl.className = 'font-extrabold text-violetsoft';
+          }
+        } else {
+          lockEl.textContent = 'غير مفعّل';
+          lockEl.className = 'font-bold text-slate-400';
+        }
+
+        if (pkg.expiry && pkg.expiry.enabled && pkg.expiry.expiresAt) {
+          const remSec = Math.round((pkg.expiry.expiresAt - Date.now()) / 1000);
+          if (remSec > 0) {
+            expEl.textContent = `سارية (~${remSec} ث متبقية)`;
+            expEl.className = 'font-extrabold text-emerald-300';
+          } else {
+            expEl.textContent = 'منتهية الصلاحية';
+            expEl.className = 'font-extrabold text-rose-300';
+          }
+        } else {
+          expEl.textContent = 'بدون مدة انتهاء';
+          expEl.className = 'font-bold text-slate-400';
+        }
+      } catch (e) {
+        pkgIdEl.textContent = '—';
+        shieldEl.textContent = 'حزمة غير معروفة';
+        lockEl.textContent = 'غير مقيّد';
+        expEl.textContent = '—';
+      }
+    }
+
+    async function handleDecryptAction() {
+      const statusBox = document.getElementById('dec-status-box');
+      const outBox = document.getElementById('dec-plaintext-output');
+      const algoEl = document.getElementById('dec-detected-algo');
+
+      try {
+        const raw = document.getElementById('dec-package-input').value;
+        const key = document.getElementById('dec-secret-key').value;
+        const res = await decryptBilHubProPackage(raw, key);
+
+        algoEl.textContent = res.pkg ? res.pkg.algo : '—';
+        await inspectDecryptInputPreview();
+
+        if (!res.ok) {
+          statusBox.className =
+            'rounded-2xl border border-rose-500/50 bg-rose-950/60 p-4 text-sm font-extrabold text-rose-200';
+          statusBox.textContent = `✕ ${res.message}`;
+          outBox.value = '';
+          notify(res.message, 'error');
+          return;
+        }
+
+        statusBox.className =
+          'rounded-2xl border border-emerald-500/50 bg-emerald-950/55 p-4 text-sm font-extrabold text-emerald-200';
+        statusBox.textContent = '✓ تم فك التشفير واستعادة النص الأصلي بنجاح.';
+        outBox.value = res.plaintext;
+        notify('تم فك التشفير بنجاح.', 'success');
+      } catch (err) {
+        statusBox.className =
+          'rounded-2xl border border-amber-500/50 bg-amber-950/55 p-4 text-sm font-bold text-amber-200';
+        statusBox.textContent = `تنبيه: ${err.message || 'تعذر فك الحزمة.'}`;
+        outBox.value = '';
+        notify(err.message || 'تعذر فك الحزمة.', 'error');
+      }
+    }
+
+    function clearDecryptKeyOnly() {
+      document.getElementById('dec-secret-key').value = '';
+      notify('تم مسح حقل المفتاح.', 'info');
+    }
+
+    function copyTextFromId(elementId, successMsg) {
+      const el = document.getElementById(elementId);
+      const val = el ? (el.value || el.textContent || '').trim() : '';
+      if (!val || val === '—') {
+        notify('لا يوجد محتوى لنسخه.', 'warning');
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+      notify(copied ? successMsg : 'تعذر النسخ.', copied ? 'success' : 'error');
+    }
+
+    function downloadEncryptedPackage() {
+      const txt = document.getElementById('enc-output').value.trim();
+      if (!txt) {
+        notify('لا توجد نتيجة لتنزيلها.', 'warning');
+        return;
+      }
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${appState.lastMeta?.pkgId || 'bilhub-v1-pro'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify('تم تنزيل الملف.', 'success');
+    }
+
+    function clearEncryptTab() {
+      document.getElementById('enc-plaintext').value = '';
+      document.getElementById('enc-secret-key').value = '';
+      document.getElementById('opt-keyless-mode').checked = false;
+      toggleKeylessModeUI();
+      document.getElementById('enc-output').value = '';
+      document.getElementById('enc-meta-pkgid').textContent = '—';
+      document.getElementById('enc-meta-shield').textContent = 'طبقات متعددة + قناع + تمويه';
+      document.getElementById('enc-meta-chain').textContent = '—';
+      document.getElementById('enc-meta-limits').textContent = 'موقوفة افتراضياً';
+      updatePlaintextStats();
+      notify('تم مسح حقول التشفير.', 'info');
+    }
+
+    function clearDecryptTab() {
+      document.getElementById('dec-package-input').value = '';
+      document.getElementById('dec-secret-key').value = '';
+      document.getElementById('dec-plaintext-output').value = '';
+      document.getElementById('dec-detected-algo').textContent = '—';
+      document.getElementById('dec-detected-pkgid').textContent = '—';
+      document.getElementById('dec-shield-status').textContent = '—';
+      document.getElementById('dec-local-lock-status').textContent = 'غير مقيّد';
+      document.getElementById('dec-local-lock-status').className = 'font-extrabold text-slate-300';
+      document.getElementById('dec-expiry-status').textContent = '—';
+      document.getElementById('dec-status-box').className =
+        'rounded-2xl border border-slate-700 bg-obsidian/85 p-4 text-sm font-bold text-slate-300';
+      document.getElementById('dec-status-box').textContent =
+        'أدخل الحزمة والمفتاح ثم اضغط «فك التشفير الآن».';
+      notify('تم مسح حقول فك التشفير.', 'info');
+    }
+
+    function loadDemoText() {
+      document.getElementById('enc-plaintext').value =
+        'رسالة سرية محمية بخوارزمية بيل هاب V1 مع طبقات تشفير وتمويه وقناع إضافي.';
+      document.getElementById('enc-secret-key').value = 'BilHub#V1Pro';
+      document.getElementById('opt-keyless-mode').checked = false;
+      toggleKeylessModeUI();
+      updatePlaintextStats();
+      notify('تمت تعبئة نص تجريبي ومفتاح.', 'info');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      computeDeviceCode();
+      fetchAndPreviewChainKeys();
+      toggleKeylessModeUI();
+      toggleLocalAttemptsUI();
+      toggleExpiryUI();
+      updatePlaintextStats();
+    });
+  </script>
+</body>
+</html>
